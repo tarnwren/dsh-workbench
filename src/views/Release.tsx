@@ -51,6 +51,13 @@ function vkey(v?: string) {
   return m ? Number(m[1]) * 100 + Number(m[2]) : 0;
 }
 
+/** 镜像引用 → 显示名：repo:tag（去掉 registry/路径前缀）。线上版本统一用它，免得有的带前缀有的不带。 */
+function shortImage(img?: string) {
+  const t = String(img || '');
+  const i = t.lastIndexOf('/');
+  return i >= 0 ? t.slice(i + 1) : t;
+}
+
 const STAGES = [
   { k: 'check', t: '检查' }, { k: 'build', t: '构建' }, { k: 'push', t: '推送' }, { k: 'preflight', t: '预检' },
   { k: 'confirm', t: '确认', gate: true }, { k: 'deploy', t: '部署' }, { k: 'verify', t: '验证' },
@@ -567,6 +574,8 @@ export default function Release() {
                         const on = online[envKey]?.results?.[p.id];
                         const busyThis = reading === `${envKey}:${p.id}`;
                         const at = onlineReadAt(envKey, p.id);
+                        const onlineImg = on?.image || '';
+                        const shown = onlineImg ? shortImage(onlineImg) : (lr?.imageRef ? shortImage(lr.imageRef) : '');
                         const title = ov
                           ? `${on?.image || ''}\n读取于 ${ago(at)}；点一下重新读这个项目`
                           : '点一下读取这个项目的线上版本（只读预检）';
@@ -576,8 +585,8 @@ export default function Release() {
                               <span className="spin" style={{ color: 'var(--accent)' }} />
                             ) : (
                               <>
-                                {ov || lr?.version || '读线上'}
-                                {!ov && lr?.version && <small>记录</small>}
+                                {shown || '读线上'}
+                                {!ov && shown && <small>记录</small>}
                                 <span aria-hidden="true" style={{ marginLeft: 4, fontSize: 10, color: 'var(--dim2)' }}>⟳</span>
                               </>
                             )}
@@ -662,12 +671,13 @@ export default function Release() {
                       if (!slot) return <td key={k}><div className="cell na">·</div></td>;
                       const t = liveTaskFor(p.id, slot.name);
                       const v = onlineVerOf(p.id, k) || slot.lastRelease?.version || '';
+                      const vImg = (onlineVerOf(p.id, k) ? online[k]?.results?.[p.id]?.image : '') || slot.lastRelease?.imageRef || '';
                       const behind = vkey(v) < max;
                       const mark = t?.status === 'awaiting_deploy' ? <span className="m-aw">◆</span> : isLive(t) ? <span className="pulse" style={{ width: 6, height: 6 }} /> : slot.lastRelease?.status === 'failed' ? <span className="m-bad">✕</span> : null;
                       return (
                         <td key={k}>
                           <button type="button" className={`cell${behind ? ' behind' : ''}`} title={slot.lastRelease?.at || ''} onClick={() => { setEnvKey(k); setView('env'); openTab({ id: `d-${p.id}-${k}`, kind: 'detail', projectId: p.id, env: k }); }}>
-                            <span className="cv">{v ? v.replace(/^\d+\.\d+\.\d+-/, '').replace(/^(\d{4})(\d\d)(\d\d)\.release\./, '$2-$3 #') : '—'}{mark}</span>
+                            <span className="cv">{vImg ? shortImage(vImg) : (v || '—')}{mark}</span>
                             <span className="cm">{t?.status === 'awaiting_deploy' ? '待确认' : isLive(t) ? '进行中' : behind ? '落后' : ago(slot.lastRelease?.at)}</span>
                           </button>
                         </td>
@@ -752,8 +762,8 @@ export default function Release() {
               <div className={`confirm${envDefs[ek]?.group === 'prod' ? ' prod' : ''}`}>
                 <div className="ch">◆ 等你确认 · 部署到 {eName}{envDefs[ek]?.group === 'prod' ? '（正式环境）' : ''}</div>
                 <div className="kv">
-                  <span className="k">旧</span><span className="v">{(t.preflight?.activeImages || [])[0]?.split(':').pop() || '—'}</span>
-                  <span className="k">新</span><span className="v new">{t.version}</span>
+                  <span className="k">旧</span><span className="v">{(t.preflight?.activeImages || [])[0] ? shortImage((t.preflight.activeImages || [])[0]) : '—'}</span>
+                  <span className="k">新</span><span className="v new">{t.imageRef ? shortImage(t.imageRef) : t.version}</span>
                 </div>
                 {p?.git.unreleased?.length ? (
                   <div className="sec">
@@ -805,6 +815,8 @@ export default function Release() {
     const slot = p ? slotOf(p, ek) : null;
     if (!p || !slot) return <div className="dk-empty">项目或环境配置找不到了</div>;
     const lr = slot.lastRelease;
+    const onlineImg = online[ek]?.results?.[p.id]?.image || '';
+    const shownVersion = onlineImg ? shortImage(onlineImg) : (lr?.imageRef ? shortImage(lr.imageRef) : '');
     const items = hist.filter((h) => h.projectId === p.id && h.env === slot.name).slice(0, 20);
     return (
       <>
@@ -820,7 +832,7 @@ export default function Release() {
                   {reading === `${ek}:${p.id}` ? '读取中…' : '刷新线上版本'}
                 </button>
               </div>
-              <div className="big">{onlineVerOf(p.id, ek) || lr?.version || '—'}</div>
+              <div className="big">{shownVersion || '—'}</div>
               <div className="sm">{onlineVerOf(p.id, ek) ? `读取于 ${ago(onlineReadAt(ek, p.id))}` : '按发版记录（未读线上）'}{driftOf(p, slot, ek) && <><br /><span style={{ color: 'var(--amber)' }}>⚠ 发版记录是 {lr?.version}</span></>}</div>
             </div>
             <div>

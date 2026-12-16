@@ -550,3 +550,7 @@
 /* 任务面板高度固定（跟原型初始 300px 一样），不做拖动 */
 .rv3-root .hsplit { cursor: default; }
 .rv3-root .hsplit:hover::after { content: none; }
+
+/* 线上版本数字是可点的按钮：点一下只刷新这个项目 */
+.rv3-root button.ver { padding: 0; font: inherit; }
+.rv3-root button.ver:hover { text-decoration: underline; text-underline-offset: 2px; }

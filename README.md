@@ -1,5 +1,7 @@
 # dsh-workbench
 
+> 仓库：https://github.com/tarnwren/dsh-workbench
+
 DSH（DeepSeek Harness）的本地工作台面板：**看板 + 数据库只读查询 + 服务器终端**放在一屏，agent 可从同一输入框接手；另含一条带审计的服务器执行通道。
 
 - host（跑在 DSH 进程里）：`lib/`
@@ -18,7 +20,7 @@ DSH（DeepSeek Harness）的本地工作台面板：**看板 + 数据库只读�
 - **看板**：事项/线索面板与交接摘要。
 - **历史**：命令审计记录 + 故障台账。
 - **乐遇操作**：agent 执行通道（`wb_ssh_exec` / `wb_ssh_task`）的队列视图；高危命令等待人在面板确认，执行中每秒增量推送输出；审计写 `data/agent/exec.jsonl`。
-- **发版（v3）**：左侧环境栏 + 状态表 / 矩阵总览 + 底部多任务面板（按阶段折叠日志、确认卡带提交列表和 compose diff、放弃、回滚）。阶段一（检查/构建/推 Harbor，builder: vite / dockerfile / maven-jib）→ 人工确认 → 阶段二（注释法改 compose/pull/up/验证，失败回退）。「读取线上版本」真读，不一致标黄；待确认任务在「发版」页签亮角标。配置在 `data/release/config.json` + `data/release/environments.json`。
+- **发版（v3）**：左侧环境栏 + 状态表 / 矩阵总览 + 底部多任务面板（按阶段折叠日志、确认卡带提交列表和 compose diff、放弃、回滚）。阶段一（检查/构建/推 Harbor，builder: vite / dockerfile / maven-jib）→ 人工确认 → 阶段二（注释法改 compose/pull/up/验证，失败回退）。「线上版本」点哪个项目的版本号就只刷新哪个（只读预检），和发版记录不一致标黄；待确认任务在「发版」页签亮角标。配置在 `data/release/config.json` + `data/release/environments.json`。
 - **回到顶部 / 全局滚动条 / 动效 token**：`--dur-fast` 等 token 统一，`prefers-reduced-motion` 时关闭动效。
 
 ## 架构与数据流
@@ -72,7 +74,7 @@ bash scripts/preflight.sh   # 构建 / 文件 / 尺寸等自检，四项全过�
 - **可选项**：`checks.installMode`（skip/frozen/legacy）、`checks.typecheck`、`checks.lint`（有 scripts.lint 才跑）、`nodeVersion`（~/.nvm/versions/node 下找对应 bin 前置 PATH）、`buildMode`（默认 full=整仓上下文；dist=只拷 Dockerfile+dist 到临时上下文）、`dockerfilePath`、`versionFilePath`、`cleanupLocalImage`（单架构推完删本地镜像）、`pushGitTag`（推送成功后创建本地 git tag `<version>`，为真时推 origin，无权限只提示）、`skipVerify`（跳过线上 HTTP 验证）。
 - **页面（v3）**：左侧环境栏（演示/测试、正式/现场分组，带待确认/异常/有新提交标记 + 筛选）；主区状态表（项目 / 本地代码 branch ↑未提交 ●脏 / 线上版本 / 最近一次）和「矩阵总览」（项目 × 环境）两种视图，筛全部/有新提交/进行中/异常 + 搜索；底部可拖任务面板（任务 tab、详情 tab、全局发版记录 tab）——日志按阶段折叠、确认卡（旧→新、提交列表、compose 注释法 diff 预览、确认/放弃）、详情里「构建设置」的编辑进可编辑表单、回滚。配置编辑沿用「项目配置」（探测/扫描 Compose/保存删除）和「通用配置」（defaults + environments/新增项目）。
 - **样式**：v3 页面用 `src/release-v3.css`（排版依据设计稿，整体作用域 `.rv3-root`，用工作台色板变量）；`src/release.css` 只给 ReleaseConfig 的配置编辑器提供 Tailwind utilities + `@theme` 色板（不引 preflight）。
-- **线上版本**：`POST /api/release/online` 真读（手工点「读取线上版本」，按环境逐个只读 preflight；返回 readAt；与发版记录不一致标黄）。
+- **线上版本**：`POST /api/release/online`（body `{environment, projectId}`）只读 preflight——**点状态表里哪一行的版本号，就只刷新那一个项目**；返回 readAt；与发版记录不一致标黄。不带 projectId 时读整个环境（兼容旧调用）。
 - **多任务**：前端按 task id 存 map，`/api/release/active` 返回的全部同时跟踪；「发版」页签角标 = 待确认任务数；确认卡可「放弃」（`POST /api/release/:id/abandon` → abandoned）。
 - **接口**：`GET /api/release/projects`、`GET /api/release/active`、`GET /api/release/history`、`GET /api/release/:id`、`GET /api/release/:id/log?from=N`、`GET /api/release/:id/stream`、`GET /api/release/:id/status`、`POST /api/release/start`、`POST /api/release/:id/confirm`、`POST /api/release/:id/rollback`、`POST /api/release/:id/abandon`、`POST /api/release/online`、`GET /api/release/config`、`PUT /api/release/projects/:id`、`DELETE /api/release/projects/:id`、`PUT /api/release/settings`、`POST /api/release/inspect`、`POST /api/release/scan-service`。
 - **状态恢复**：`history.jsonl` 的 awaiting_deploy 事件带 `oldImage` 与预检快照；`/api/release/active` 从 history 折叠恢复；`confirmDeploy` 内存无任务时按 id 从 history 恢复（可继续确认）。

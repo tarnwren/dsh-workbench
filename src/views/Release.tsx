@@ -101,6 +101,8 @@ export default function Release() {
   const [mxDiff, setMxDiff] = useState(false);
   const [online, setOnline] = useState<Record<string, { readAt: number; results: Record<string, { ok?: boolean; version?: string; image?: string; error?: string }> }>>({});
   const [reading, setReading] = useState<string | null>(null);
+  const [onlineAt, setOnlineAt] = useState<Record<string, number>>({});
+  const onlineReadAt = (k: string, pid: string) => onlineAt[`${k}:${pid}`] || online[k]?.readAt || 0;
 
   // 配置编辑（沿用 ReleaseConfig 里的组件 + 旧逻辑）
   const [rawCfg, setRawCfg] = useState<any>(null);
@@ -267,13 +269,17 @@ export default function Release() {
     } catch (e: any) { setErr(String(e?.message || e)); } finally { setBusy(false); }
   };
 
-  const readOnlineNow = async (k: string) => {
-    setReading(k);
+  /** 只读刷新一个项目的线上版本（pid 必填；全量读取的老参数已不用） */
+  const readOnlineNow = async (k: string, pid: string) => {
+    const rk = `${k}:${pid}`;
+    setReading(rk);
     try {
-      const r = await fetch(api('/api/release/online'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ environment: k }) }).then((x) => x.json());
+      const r = await fetch(api('/api/release/online'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ environment: k, projectId: pid }) }).then((x) => x.json());
       if (!r.ok) { setErr(r.reason || '读取线上版本失败'); return; }
-      setOnline((prev) => ({ ...prev, [k]: { readAt: r.readAt || Date.now(), results: r.results || {} } }));
-      toast(`已读取 ${envName(k)} 的线上版本`);
+      const at = r.readAt || Date.now();
+      setOnline((prev) => ({ ...prev, [k]: { readAt: prev[k]?.readAt || at, results: { ...(prev[k]?.results || {}), ...(r.results || {}) } } }));
+      setOnlineAt((prev) => ({ ...prev, [rk]: at }));
+      toast(`已读取 ${pid} 的线上版本`);
     } catch (e: any) { setErr(String(e?.message || e)); } finally { setReading(null); }
   };
 
@@ -485,12 +491,7 @@ export default function Release() {
   const stageDom = () => {
     if (view === 'matrix') return matrixDom();
     if (!envKey) return <div className="empty">还没有环境配置（data/release/environments.json）</div>;
-    const oInfo = online[envKey];
-    const readTxt = reading === envKey
-      ? <span style={{ color: 'var(--dim)' }}><span className="spin" style={{ color: 'var(--accent)' }} /> 正在读取线上版本…</span>
-      : oInfo
-        ? <span style={{ color: 'var(--dim)' }}>线上版本读取于 {ago(oInfo.readAt)}</span>
-        : <span style={{ color: 'var(--amber)' }}>还没读过线上版本，下表是发版记录</span>;
+    const readTxt = <span style={{ color: 'var(--dim2)' }}>线上版本：点某一行的版本号，只刷新那一个项目（只读预检）</span>;
     return (
       <>
         <div className="phd">
@@ -501,7 +502,6 @@ export default function Release() {
             </div>
             <div className="read">
               {readTxt}
-              <button type="button" className="btn sm" disabled={reading === envKey} onClick={() => void readOnlineNow(envKey)}>{oInfo ? '重新读取' : '读取线上版本'}</button>
               <button type="button" className="btn sm" onClick={() => void openGeneral()}>通用配置</button>
               <button type="button" className="btn sm" onClick={() => void openConfig(null)}>新增项目</button>
               <button type="button" className="btn sm" onClick={() => void load()}>刷新</button>
@@ -549,15 +549,18 @@ export default function Release() {
                       {(() => {
                         const ov = onlineVerOf(p.id, envKey);
                         const on = online[envKey]?.results?.[p.id];
-                        if (ov) {
-                          return (<>
-                            <span className="ver" title={`${on?.image || ''}\n读取于 ${ago(online[envKey].readAt)}`}>{ov}</span>
-                            {lr?.version && ov !== lr.version && <span className="drift">⚠ 和发版记录（{lr.version}）不一致，可能有人手工改过</span>}
-                          </>);
-                        }
-                        return lr?.version
-                          ? <span className="ver rec" title="发版记录，不是实时读取">{lr.version}<small>记录</small></span>
-                          : <span className="ver rec">—</span>;
+                        const busyThis = reading === `${envKey}:${p.id}`;
+                        const at = onlineReadAt(envKey, p.id);
+                        const title = ov
+                          ? `${on?.image || ''}\n读取于 ${ago(at)}；点一下重新读这个项目`
+                          : '点一下读取这个项目的线上版本（只读预检）';
+                        return (<>
+                          <button type="button" className={`ver${ov ? '' : ' rec'}`} title={title} disabled={busyThis} onClick={(e) => { e.stopPropagation(); void readOnlineNow(envKey, p.id); }}>
+                            {busyThis ? <span className="spin" style={{ color: 'var(--accent)' }} /> : (ov || lr?.version || '—')}
+                            {!ov && lr?.version && <small>记录</small>}
+                          </button>
+                          {ov && lr?.version && ov !== lr.version && <span className="drift">⚠ 和发版记录（{lr.version}）不一致，可能有人手工改过</span>}
+                        </>);
                       })()}
                     </td>
                     <td>
@@ -635,7 +638,7 @@ export default function Release() {
                       const slot = slotOf(p, k);
                       if (!slot) return <td key={k}><div className="cell na">·</div></td>;
                       const t = liveTaskFor(p.id, slot.name);
-                      const v = slot.lastRelease?.version || '';
+                      const v = onlineVerOf(p.id, k) || slot.lastRelease?.version || '';
                       const behind = vkey(v) < max;
                       const mark = t?.status === 'awaiting_deploy' ? <span className="m-aw">◆</span> : isLive(t) ? <span className="pulse" style={{ width: 6, height: 6 }} /> : slot.lastRelease?.status === 'failed' ? <span className="m-bad">✕</span> : null;
                       return (
@@ -791,7 +794,7 @@ export default function Release() {
             <div>
               <div className="sm">线上版本</div>
               <div className="big">{onlineVerOf(p.id, ek) || lr?.version || '—'}</div>
-              <div className="sm">{onlineVerOf(p.id, ek) ? `读取于 ${ago(online[ek]?.readAt)}` : '按发版记录（未读线上）'}{driftOf(p, slot, ek) && <><br /><span style={{ color: 'var(--amber)' }}>⚠ 发版记录是 {lr?.version}</span></>}</div>
+              <div className="sm">{onlineVerOf(p.id, ek) ? `读取于 ${ago(onlineReadAt(ek, p.id))}` : '按发版记录（未读线上）'}{driftOf(p, slot, ek) && <><br /><span style={{ color: 'var(--amber)' }}>⚠ 发版记录是 {lr?.version}</span></>}</div>
             </div>
             <div>
               <div className="sm">本地代码</div>

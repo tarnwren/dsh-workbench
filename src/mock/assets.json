@@ -1,0 +1,88 @@
+{
+  "bastions": [
+    {
+      "id": "jump-01",
+      "name": "jump-01",
+      "env": "生产",
+      "host": "192.0.2.1",
+      "status": "online",
+      "groups": [
+        {
+          "id": "erp",
+          "name": "ERP 集群",
+          "servers": [
+            { "name": "erp-app-01", "host": "192.0.2.2", "env": "生产", "status": "online", "os": "Ubuntu 22.04" },
+            { "name": "erp-app-02", "host": "192.0.2.3", "env": "生产", "status": "online", "os": "Ubuntu 22.04" },
+            { "name": "erp-app-03", "host": "192.0.2.4", "env": "生产", "status": "online", "os": "Ubuntu 22.04" },
+            { "name": "erp-job-01", "host": "192.0.2.5", "env": "生产", "status": "warn", "os": "Ubuntu 20.04" }
+          ]
+        },
+        {
+          "id": "mid",
+          "name": "中间件",
+          "servers": [
+            { "name": "erp-web-01", "host": "192.0.2.6", "env": "生产", "status": "online", "os": "Ubuntu 22.04" },
+            { "name": "erp-web-02", "host": "192.0.2.7", "env": "生产", "status": "online", "os": "Ubuntu 22.04" },
+            { "name": "erp-mq-01", "host": "192.0.2.8", "env": "生产", "status": "warn", "os": "Ubuntu 20.04" },
+            { "name": "erp-redis", "host": "192.0.2.9", "env": "生产", "status": "online", "os": "Debian 12" },
+            { "name": "nginx-lb", "host": "192.0.2.10", "env": "生产", "status": "online", "os": "Debian 12" }
+          ]
+        },
+        {
+          "id": "db",
+          "name": "数据库",
+          "servers": [
+            { "name": "erp-pg-01", "host": "192.0.2.11", "env": "生产", "status": "online", "os": "Ubuntu 22.04" },
+            { "name": "erp-pg-02", "host": "192.0.2.12", "env": "生产", "status": "online", "os": "Ubuntu 22.04" },
+            { "name": "erp-pg-03", "host": "192.0.2.13", "env": "生产", "status": "online", "os": "Ubuntu 22.04" },
+            { "name": "erp-mysql-01", "host": "192.0.2.14", "env": "生产", "status": "offline", "os": "CentOS 7" }
+          ]
+        },
+        {
+          "id": "office",
+          "name": "办公网",
+          "servers": [
+            { "name": "oa-01", "host": "192.0.2.15", "env": "生产", "status": "online", "os": "Ubuntu 22.04" },
+            { "name": "oa-02", "host": "192.0.2.16", "env": "生产", "status": "online", "os": "Ubuntu 22.04" },
+            { "name": "print-01", "host": "192.0.2.17", "env": "生产", "status": "offline", "os": "Windows Server" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jump-02",
+      "name": "jump-02",
+      "env": "测试",
+      "host": "192.0.2.18",
+      "status": "online",
+      "groups": [
+        {
+          "id": "erp-test",
+          "name": "ERP 测试",
+          "servers": [
+            { "name": "erp-test-app", "host": "192.0.2.19", "env": "测试", "status": "online", "os": "Ubuntu 22.04" },
+            { "name": "erp-test-db", "host": "192.0.2.20", "env": "测试", "status": "online", "os": "Ubuntu 22.04" },
+            { "name": "erp-test-redis", "host": "192.0.2.21", "env": "测试", "status": "online", "os": "Debian 12" }
+          ]
+        },
+        {
+          "id": "ci",
+          "name": "CI",
+          "servers": [
+            { "name": "ci-runner-01", "host": "192.0.2.22", "env": "测试", "status": "online", "os": "Ubuntu 22.04" },
+            { "name": "ci-runner-02", "host": "192.0.2.23", "env": "测试", "status": "warn", "os": "Ubuntu 20.04" },
+            { "name": "ci-cache", "host": "192.0.2.24", "env": "测试", "status": "online", "os": "Debian 12" }
+          ]
+        },
+        {
+          "id": "sandbox",
+          "name": "沙箱",
+          "servers": [
+            { "name": "sandbox-01", "host": "192.0.2.25", "env": "测试", "status": "online", "os": "Ubuntu 22.04" },
+            { "name": "sandbox-02", "host": "192.0.2.26", "env": "测试", "status": "offline", "os": "Ubuntu 22.04" }
+          ]
+        }
+      ]
+    }
+  ]
+}

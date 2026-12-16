@@ -1,0 +1,251 @@
+/* 服务器页布局：终端在上、乐遇操作在下（从 leftcol.css 拆出来，2026-11-30） */
+/* ── 服务器页：终端在上、乐遇操作在下 ── */
+/* .ssh-main 仍是 flex 行容器，里面这层改成竖排：终端撑满剩余高度 */
+.ssh-stack { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+
+/* 终端与乐遇操作之间的 5px 横向拖动条 */
+.ssh-ops-resize {
+  flex: none;
+  height: 5px;
+  cursor: row-resize;
+  background: var(--ink);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.ssh-ops-resize:hover,
+.ssh-ops-resize:active { background: var(--bg3); }
+
+/* 底部槽位：默认占 30% 高（高度由 SSH.tsx 以内联 height 控制），折叠后只剩 30px */
+.ssh-ops-slot {
+  flex: 0 0 auto;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ink2);
+  border-top: 1px solid var(--line2);
+}
+.ssh-ops-slot.is-collapsed { height: 30px; }
+
+/* AgentOps 原本按「右侧竖列」设计：宽度自适应依赖父容器 clientWidth。
+   display: contents 让这层不生成盒子（clientWidth = 0），它就不会再把自己收成 28px 竖条；
+   宽高完全交给底部槽位。 */
+.ssh-ops-fit { display: contents; }
+.ssh-ops-slot .ops {
+  flex: 1 1 auto;
+  width: 100% !important;
+  height: 100%;
+  min-height: 0;
+  border-left: 0;
+}
+/* 竖列时代的左缘拖宽条，在底部布局里用不上 */
+.ssh-ops-slot .ops-resize { display: none; }
+
+/* 折叠后的 30px 标题条：整条可点，点了展开 */
+.ssh-ops-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.ssh-ops-bar:hover { background: var(--bg3); color: var(--paper); }
+.ssh-ops-bar .lc-caret { width: auto; font-size: 10px; }
+
+/* 资产树头上的「乐遇操作」开关（原来是没有样式的原生按钮） */
+.ssh-ops-toggle {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--dim);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 1px 7px;
+  cursor: pointer;
+}
+.ssh-ops-toggle:hover { color: var(--paper); border-color: var(--line2); background: var(--bg3); }
+
+/* ── 2026-12-02：中栏自适应，终端跟着中栏变宽（列数随之增加）── */
+.wb3-main.is-ssh { flex: 1 1 auto; width: auto; min-width: 320px; }
+.wb3-main.is-ssh .ssh-main { width: 100%; }
+.wb3-main.is-ssh .ssh-stack { flex: 1 1 auto; }
+/* 终端撑满中栏；行列由 xterm 的 FitAddon 按实际像素算 */
+.wb3-main.is-ssh .ssh-term { flex: 1 1 auto; width: 100%; min-width: 0; min-height: 120px; }
+/* 乐遇操作默认折叠成 30px 条；展开时让它停在底部固定高度，由 JS 内联高度控制 */
+.wb3-main.is-ssh .ssh-ops-slot:not(.is-collapsed) { flex: 0 0 auto; height: auto; min-height: 30px; }
+/* 终端自适应后，ops 高度仍可手拖（保留 5px 拖条） */
+
+/* ── 资产树收起/展开（左侧栏，只收起不拖动）── */
+.ssh-side.is-collapsed {
+  width: 34px;
+  padding: 0;
+  align-items: stretch;
+}
+.ssh-side-bar {
+  width: 100%;
+  height: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: #2a2724;
+  color: var(--dim2);
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: .12em;
+  writing-mode: vertical-rl;
+  text-align: center;
+  cursor: pointer;
+}
+.ssh-side-bar:hover { color: var(--paper); }
+.ssh-side-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ssh-side-hd h2 { margin: 0; }
+.ssh-side-collapse {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--dim2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.ssh-side-collapse:hover { color: var(--paper); }
+
+/* ── 资产树搜索（⌘F / ⌘G）── */
+.ssh-find {
+  /* 树滚到很下面时搜索条也要留在视野里（.ssh-side 是滚动容器） */
+  position: sticky;
+  top: 34px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 8px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--ink2);
+}
+.ssh-find-row { display: flex; align-items: center; gap: 6px; }
+.ssh-find-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line2);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+.ssh-find-row input:focus { border-color: var(--accent); }
+.ssh-find-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ssh-find-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim2);
+}
+.ssh-find button {
+  flex: none;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.ssh-find button:hover:not(:disabled) { color: var(--paper); border-color: var(--line2); background: var(--bg3); }
+.ssh-find button:disabled { opacity: .45; cursor: default; }
+
+/* 定位到的节点闪一下，眼睛能抓住 */
+.ssh-node.find-flash {
+  background: rgba(194, 118, 63, .22);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* ── 多会话 tab 栏（2026-12-02）── */
+.ssh-tabs {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  min-height: 28px;
+  border-bottom: 1px solid var(--line);
+  background: var(--ink2);
+  overflow-x: auto;
+}
+.ssh-tab { display: flex; align-items: center; max-width: 220px; border-right: 1px solid var(--line); }
+.ssh-tab.on { background: var(--bg3); box-shadow: inset 0 -2px 0 var(--accent); }
+.ssh-tab-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  min-width: 0;
+  padding: 0 6px 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ssh-tab.on .ssh-tab-main { color: var(--paper); }
+.ssh-tab-main .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ssh-tab-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dim2); }
+.ssh-tab-dot.on { background: var(--green); }
+.ssh-tab-dot.wait { background: var(--amber); }
+.ssh-tab-close {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--dim2);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ssh-tab-close:hover { color: var(--danger); }
+
+/* 每个会话一个终端容器：非激活的「保留布局、视觉隐藏」——切 tab 时尺寸不变，不触发 xterm 重排（2026-12-02 修切回乱码） */
+.ssh-terms { flex: 1 1 auto; min-height: 0; display: flex; position: relative; }
+.ssh-term-session {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 4px 10px 14px;
+  overflow: hidden;
+  visibility: hidden;
+}
+.ssh-term-session.is-active { visibility: visible; z-index: 1; }
+.ssh-term-session .xterm { height: 100%; }
+.ssh-term-session .xterm-viewport { background-color: transparent !important; }
+.ssh-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--dim2);
+  font-size: 12.5px;
+}
+.ssh-empty p { margin: 0; }

@@ -1,0 +1,77 @@
+/* ── 全局搜索（Ctrl/Cmd+K）── */
+.palette-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 9, 8, .55);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+  z-index: 40;
+}
+.palette {
+  width: min(680px, 88vw);
+  max-height: 66vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ink2);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-panel);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+}
+.palette-input {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-size: 13px;
+  padding: 12px 14px;
+  outline: none;
+}
+.palette-input::placeholder { color: var(--dim2); }
+.palette-body { flex: 1; min-height: 0; overflow: auto; padding: 6px 0 10px; }
+.palette-note { margin: 10px 14px; color: var(--dim2); font-size: 11.5px; line-height: 1.7; }
+.palette-group { padding: 2px 0; }
+.palette-group-hd {
+  padding: 6px 14px 3px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim2);
+}
+.palette-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.palette-row.on { background: var(--bg3); color: var(--paper); }
+.palette-kind {
+  flex: none;
+  font-size: 10.5px;
+  color: var(--dim2);
+  border: 1px solid var(--line2);
+  border-radius: 2px;
+  padding: 0 4px;
+  line-height: 1.5;
+}
+.palette-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-sub {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

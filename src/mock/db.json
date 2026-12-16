@@ -1,0 +1,263 @@
+{
+  "connections": [
+    {
+      "id": "erp",
+      "name": "erp 生产",
+      "status": "online",
+      "databases": [
+        {
+          "name": "erp",
+          "schema": "public",
+          "tables": [
+            {
+              "name": "orders",
+              "rows": "1.2M",
+              "description": "订单主表。一行一个订单，状态从 created 走到 pending_ship / shipped / done。",
+              "fields": [
+                { "name": "order_id", "type": "bigint", "note": "主键" },
+                { "name": "customer_id", "type": "text", "note": "客户编号" },
+                { "name": "status", "type": "text", "note": "created / pending_ship / shipped / done" },
+                { "name": "total_amount", "type": "numeric", "note": "订单金额" },
+                { "name": "created_at", "type": "timestamptz", "note": "下单时间" }
+              ],
+              "sql": "select o.customer_id,\n       count(*) as 未发货单数,\n       min(o.created_at) as 最早下单\nfrom public.orders o\nwhere o.created_at >= '2026-11-01'\n  and o.status = 'pending_ship'\ngroup by o.customer_id\norder by 未发货单数 desc;",
+              "result": {
+                "columns": ["customer_id", "未发货单数", "最早下单"],
+                "rows": [
+                  ["C-10231", "18", "2026-11-02"],
+                  ["C-20874", "12", "2026-11-03"],
+                  ["C-10045", "9", "2026-11-05"]
+                ]
+              }
+            },
+            {
+              "name": "order_items",
+              "rows": "4.8M",
+              "description": "订单明细。一个订单拆成多行商品，qty 和 price 都是下单时的快照。",
+              "fields": [
+                { "name": "id", "type": "bigint", "note": "主键" },
+                { "name": "order_id", "type": "bigint", "note": "订单 id" },
+                { "name": "sku", "type": "text", "note": "商品编码" },
+                { "name": "qty", "type": "int", "note": "数量" },
+                { "name": "price", "type": "numeric", "note": "成交单价" },
+                { "name": "created_at", "type": "timestamptz", "note": "下单时间" }
+              ],
+              "sql": "select i.sku,\n       sum(i.qty) as 件数,\n       round(sum(i.qty * i.price), 2) as 金额\nfrom public.order_items i\nwhere i.created_at >= '2026-11-13'\ngroup by i.sku\norder by 件数 desc\nlimit 10;",
+              "result": {
+                "columns": ["sku", "件数", "金额"],
+                "rows": [
+                  ["SKU-8842", "1240", "186000.00"],
+                  ["SKU-1093", "986", "78880.00"],
+                  ["SKU-5521", "742", "37100.00"]
+                ]
+              }
+            },
+            {
+              "name": "customers",
+              "rows": "86k",
+              "description": "客户档案。region 是注册时填写的区域，后端没有强制校验。",
+              "fields": [
+                { "name": "customer_id", "type": "text", "note": "主键" },
+                { "name": "name", "type": "text", "note": "客户名" },
+                { "name": "region", "type": "text", "note": "华东 / 华南 / 华北" },
+                { "name": "created_at", "type": "timestamptz", "note": "注册时间" }
+              ],
+              "sql": "select c.region,\n       count(*) as 新增客户,\n       min(c.created_at) as 最早注册\nfrom public.customers c\nwhere c.created_at >= '2026-11-01'\ngroup by c.region\norder by 新增客户 desc;",
+              "result": {
+                "columns": ["region", "新增客户", "最早注册"],
+                "rows": [
+                  ["华东", "214", "2026-11-01"],
+                  ["华南", "156", "2026-11-01"],
+                  ["华北", "98", "2026-11-02"]
+                ]
+              }
+            },
+            {
+              "name": "shipments",
+              "rows": "310k",
+              "description": "发货单。status = delayed 表示超过承诺时效，carrier 是承运商。",
+              "fields": [
+                { "name": "shipment_id", "type": "bigint", "note": "主键" },
+                { "name": "order_id", "type": "bigint", "note": "订单 id" },
+                { "name": "carrier", "type": "text", "note": "承运商" },
+                { "name": "status", "type": "text", "note": "created / in_transit / delayed / delivered" },
+                { "name": "shipped_at", "type": "timestamptz", "note": "发货时间" },
+                { "name": "delivered_at", "type": "timestamptz", "note": "签收时间，未签收为空" }
+              ],
+              "sql": "select s.carrier,\n       count(*) as 延迟单数,\n       avg(extract(epoch from (s.delivered_at - s.shipped_at)) / 3600) as 平均小时\nfrom public.shipments s\nwhere s.status = 'delayed'\n  and s.shipped_at >= '2026-11-01'\ngroup by s.carrier\norder by 延迟单数 desc;",
+              "result": {
+                "columns": ["carrier", "延迟单数", "平均小时"],
+                "rows": [
+                  ["顺丰", "42", "31.5"],
+                  ["中通", "37", "44.2"],
+                  ["京东", "21", "18.6"]
+                ]
+              }
+            },
+            {
+              "name": "products",
+              "rows": "12k",
+              "description": "商品表。active 为 true 的才在前台展示，price 是当前售价。",
+              "fields": [
+                { "name": "sku", "type": "text", "note": "主键" },
+                { "name": "title", "type": "text", "note": "商品名" },
+                { "name": "category", "type": "text", "note": "分类" },
+                { "name": "price", "type": "numeric", "note": "售价" },
+                { "name": "active", "type": "boolean", "note": "是否在售" }
+              ],
+              "sql": "select p.category,\n       count(*) as 在售商品,\n       round(avg(p.price), 2) as 均价\nfrom public.products p\nwhere p.active = true\ngroup by p.category\norder by 在售商品 desc;",
+              "result": {
+                "columns": ["category", "在售商品", "均价"],
+                "rows": [
+                  ["配件", "312", "89.00"],
+                  ["整机", "48", "4299.00"],
+                  ["耗材", "126", "23.50"]
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "erp-test",
+      "name": "erp 测试",
+      "status": "online",
+      "databases": [
+        {
+          "name": "erp_test",
+          "schema": "public",
+          "tables": [
+            {
+              "name": "orders",
+              "rows": "12k",
+              "description": "测试环境的订单表，字段与生产一致，数据是脱敏样本。",
+              "fields": [
+                { "name": "order_id", "type": "bigint", "note": "主键" },
+                { "name": "customer_id", "type": "text", "note": "客户编号" },
+                { "name": "status", "type": "text", "note": "订单状态" },
+                { "name": "created_at", "type": "timestamptz", "note": "下单时间" }
+              ],
+              "sql": "select status,\n       count(*) as 单数,\n       max(created_at) as 最近一单\nfrom public.orders\nwhere created_at >= '2026-11-01'\ngroup by status\norder by 单数 desc;",
+              "result": {
+                "columns": ["status", "单数", "最近一单"],
+                "rows": [
+                  ["pending_ship", "120", "2026-11-20 10:42"],
+                  ["done", "96", "2026-11-20 09:18"]
+                ]
+              }
+            },
+            {
+              "name": "order_items",
+              "rows": "48k",
+              "description": "测试环境的订单明细，用来验证 SQL 和索引。",
+              "fields": [
+                { "name": "id", "type": "bigint", "note": "主键" },
+                { "name": "order_id", "type": "bigint", "note": "订单 id" },
+                { "name": "sku", "type": "text", "note": "商品编码" },
+                { "name": "qty", "type": "int", "note": "数量" },
+                { "name": "created_at", "type": "timestamptz", "note": "创建时间" }
+              ],
+              "sql": "select sku,\n       sum(qty) as 件数\nfrom public.order_items\nwhere created_at >= '2026-11-18'\ngroup by sku\norder by 件数 desc\nlimit 5;",
+              "result": {
+                "columns": ["sku", "件数"],
+                "rows": [
+                  ["SKU-8842", "86"],
+                  ["SKU-1093", "61"],
+                  ["SKU-5521", "44"]
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "name": "报表库",
+      "status": "warn",
+      "databases": [
+        {
+          "name": "report",
+          "schema": "public",
+          "tables": [
+            {
+              "name": "daily_revenue",
+              "rows": "1.8k",
+              "description": "每日营收汇总。由凌晨的 ETL 写入，当天的行要等 ETL 跑完才有。",
+              "fields": [
+                { "name": "day", "type": "date", "note": "日期" },
+                { "name": "revenue", "type": "numeric", "note": "营收" },
+                { "name": "orders", "type": "int", "note": "订单数" },
+                { "name": "refunds", "type": "int", "note": "退款数" }
+              ],
+              "sql": "select day,\n       revenue,\n       orders,\n       refunds\nfrom public.daily_revenue\nwhere day >= '2026-11-14'\norder by day desc;",
+              "result": {
+                "columns": ["day", "revenue", "orders", "refunds"],
+                "rows": [
+                  ["2026-11-19", "186420.50", "1204", "12"],
+                  ["2026-11-18", "173880.00", "1130", "9"],
+                  ["2026-11-17", "192340.75", "1258", "15"]
+                ]
+              }
+            },
+            {
+              "name": "customer_segments",
+              "rows": "24k",
+              "description": "客户分群结果。分群模型每周一重跑，score 范围 0–100。",
+              "fields": [
+                { "name": "customer_id", "type": "text", "note": "客户编号" },
+                { "name": "segment", "type": "text", "note": "高价值 / 沉默 / 新客" },
+                { "name": "score", "type": "numeric", "note": "模型分" },
+                { "name": "updated_at", "type": "timestamptz", "note": "更新时间" }
+              ],
+              "sql": "select segment,\n       count(*) as 客户数,\n       round(avg(score), 1) as 平均分\nfrom public.customer_segments\ngroup by segment\norder by 客户数 desc;",
+              "result": {
+                "columns": ["segment", "客户数", "平均分"],
+                "rows": [
+                  ["高价值", "1820", "84.2"],
+                  ["沉默", "6400", "41.7"],
+                  ["新客", "3100", "62.5"]
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "name": "归档库",
+      "status": "offline",
+      "databases": [
+        {
+          "name": "archive",
+          "schema": "public",
+          "tables": [
+            {
+              "name": "orders_2024",
+              "rows": "9.4M",
+              "description": "2024 年订单归档。只读副本，别在这里跑大范围聚合。",
+              "fields": [
+                { "name": "order_id", "type": "bigint", "note": "主键" },
+                { "name": "customer_id", "type": "text", "note": "客户编号" },
+                { "name": "status", "type": "text", "note": "订单状态" },
+                { "name": "total_amount", "type": "numeric", "note": "订单金额" },
+                { "name": "created_at", "type": "timestamptz", "note": "下单时间" }
+              ],
+              "sql": "select date_trunc('month', created_at) as 月份,\n       count(*) as 单数,\n       sum(total_amount) as 金额\nfrom public.orders_2024\nwhere status = 'done'\ngroup by 1\norder by 1 desc\nlimit 3;",
+              "result": {
+                "columns": ["月份", "单数", "金额"],
+                "rows": [
+                  ["2024-12-01", "98420", "12480000.00"],
+                  ["2024-11-01", "102310", "13260000.00"],
+                  ["2024-10-01", "95640", "11930000.00"]
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+/* 左栏（LeftColumn）与服务器页「乐遇操作」底部槽位（SSH）的样式 */
+
+/* ── 左栏：环境选中态 ── */
+.wb3-env.on {
+  background: var(--bg3);
+  color: var(--paper);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.wb3-env.on .cnt { color: var(--dim); }
+
+/* ── 左栏：机器 / 库两个折叠分区 ── */
+.lc-secs { display: flex; flex-direction: column; margin-top: 8px; }
+.lc-sec { border-top: 1px solid var(--line); }
+.lc-sec-hd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-align: left;
+  cursor: pointer;
+}
+.lc-sec-hd:hover { background: var(--bg3); color: var(--paper); }
+.lc-sec-hd:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.lc-caret { flex: none; width: 9px; color: var(--dim2); font-size: 9px; }
+.lc-sec-name { flex: 1 1 auto; min-width: 0; }
+.lc-sec-cnt { flex: none; font-family: var(--mono); font-size: 10.5px; color: var(--dim2); }
+.lc-sec-body { display: flex; flex-direction: column; padding-bottom: 4px; }
+
+.lc-note { padding: 3px 6px 5px 21px; font-size: 11px; line-height: 1.6; color: var(--dim2); }
+.lc-err { color: #e08a6a; }
+
+.lc-machine {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px 4px 21px;
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.lc-machine:hover { background: var(--bg3); color: var(--paper); }
+.lc-machine:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.lc-machine .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-machine .ip { flex: none; font-family: var(--mono); font-size: 10.5px; color: var(--dim2); }
+.lc-machine:hover .ip { color: var(--dim); }
+
+.lc-lib {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 4px 6px 6px 21px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lc-lib:hover { background: var(--bg3); }
+.lc-lib:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.lc-lib .conn {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lc-lib .conn.empty { font-family: inherit; font-size: 11px; color: var(--dim2); }
+.lc-lib .hint { font-size: 11px; color: var(--accent); }
+.lc-lib:hover .hint { color: var(--amber); }

@@ -1,0 +1,202 @@
+/* 「乐遇操作」面板：SSH 页第三列（不覆盖终端）。
+   深色暖灰、方角、发丝线；宽度和折叠状态由 AgentOps.tsx 管，这里只管样子。 */
+
+.ops {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--ink2);
+  border-left: 1px solid var(--line2);
+  overflow: hidden;
+}
+
+/* 左缘 5px 拖拽条：拖动改宽度，双击恢复默认 420 */
+.ops-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 5px;
+  z-index: 2;
+  cursor: col-resize;
+}
+.ops-resize::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: transparent;
+}
+.ops-resize:hover::after,
+.ops.is-dragging .ops-resize::after {
+  background: var(--accent);
+}
+
+/* 头部：状态点 + 标题 + 机器 + 待确认徽标 + 折叠/关闭 */
+.ops-hd {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 7px 8px 7px 11px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--paper);
+}
+.ops-hd b { flex: none; font-weight: 500; }
+.ops-sub {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim2);
+}
+.ops-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dim2);
+}
+.ops-dot.on { background: var(--accent); }
+.ops-dot.awaiting {
+  background: var(--amber);
+  animation: ops-pulse 1.4s ease-in-out infinite;
+}
+@keyframes ops-pulse { 50% { opacity: .3; } }
+
+/* 待确认：琥珀底黑字，方角 */
+.ops-badge {
+  flex: none;
+  padding: 0 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 17px;
+  color: var(--ink);
+  background: var(--amber);
+}
+
+.ops-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ops-icon:hover { color: var(--paper); border-color: var(--line2); background: var(--bg3); }
+.ops-icon:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+.ops-body { flex: 1; min-height: 0; overflow: auto; padding: 8px; }
+.ops-empty { margin: 6px 4px; color: var(--dim2); font-size: 11.5px; line-height: 1.7; }
+
+.ops-row {
+  margin-bottom: 6px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  background: var(--ink3);
+}
+.ops-row:last-child { margin-bottom: 0; }
+/* 待确认最显眼：琥珀描边 + 左侧实心提示条 */
+.ops-row.st-awaiting {
+  border-color: var(--amber);
+  box-shadow: inset 2px 0 0 var(--amber);
+  background: rgba(217, 164, 65, .05);
+}
+.ops-row.st-error { border-color: #a9543f; }
+
+.ops-meta { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.ops-level {
+  flex: none;
+  padding: 0 4px;
+  border: 1px solid var(--line2);
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--dim);
+}
+.ops-level.lv-risky { color: var(--amber); border-color: var(--amber); }
+.ops-level.lv-blocked { color: #d98a6f; border-color: #a9543f; }
+.ops-cmd {
+  flex: 1 1 100%;
+  min-width: 0;
+  /* 命令要能看全：长命令换行显示，不省略 */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--paper);
+}
+.ops-status { flex: none; font-size: 11px; color: var(--dim2); }
+.ops-status.s-done { color: var(--dim); }
+.ops-status.s-awaiting { color: var(--amber); }
+.ops-status.s-error { color: #d98a6f; }
+.ops-target { margin-top: 3px; font-family: var(--mono); font-size: 11px; color: var(--dim2); }
+
+.ops-actions { display: flex; gap: 6px; margin-top: 7px; }
+.ops-actions button {
+  padding: 2px 10px;
+  border: 1px solid var(--line2);
+  background: transparent;
+  color: var(--dim);
+  font-size: 11px;
+  cursor: pointer;
+}
+.ops-actions button:hover:not(:disabled) { color: var(--paper); background: var(--bg3); }
+.ops-actions button.ok { color: var(--ink); background: var(--accent); border-color: var(--accent); }
+.ops-actions button.ok:hover:not(:disabled) { color: var(--ink); background: var(--amber); border-color: var(--amber); }
+.ops-actions button.no:hover:not(:disabled) { color: #e08a6a; border-color: #a9543f; }
+.ops-actions button:disabled { opacity: .5; cursor: default; }
+
+.ops-err { margin-top: 5px; font-size: 11px; color: #d98a6f; }
+.ops-out {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  max-height: 200px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: var(--ink);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--dim);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* 折叠后的 28px 竖条：只有状态点和待确认数，整条可点 */
+.ops-strip {
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  cursor: pointer;
+  user-select: none;
+}
+.ops-strip:hover { background: var(--bg3); }
+.ops-strip:focus-visible { outline: 1px solid var(--accent); outline-offset: -3px; }
+.ops-strip.has-awaiting { box-shadow: inset 2px 0 0 var(--amber); }
+.ops-strip-count {
+  min-width: 17px;
+  padding: 0 1px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 17px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--amber);
+}

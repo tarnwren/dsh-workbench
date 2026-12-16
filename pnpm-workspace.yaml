@@ -1,0 +1,12 @@
+# pnpm 11 把构建脚本白名单放在这里；esbuild 是 Vite 的依赖，需要放行 postinstall
+# cpu-features / ssh2 的 install.js 是可选原生加速，装不上会退回纯 JS 实现，不批准跑脚本
+allowBuilds:
+  cpu-features: false
+  esbuild: true
+  ssh2: false
+
+# 2026-12-04 依赖审计：把有 advisory 的传递依赖升到修复版本
+overrides:
+  cross-spawn: ^7.1.0
+  dompurify: ^3.5.0
+  katex: ^0.18.2

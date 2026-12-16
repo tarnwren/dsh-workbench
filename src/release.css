@@ -1,0 +1,22 @@
+/* 发版 tab 专用：只引入 Tailwind 的工具类层，不引 preflight（不重置基础样式，antd 和其它页面零影响）。 */
+@import "tailwindcss" layer(utilities);
+
+/* 发版页按钮：可点的小手、禁用 not-allowed（作用域只在发版页） */
+.release-root button:not(:disabled) { cursor: pointer; }
+.release-root button:disabled { cursor: not-allowed; }
+
+/* 发版页用工作台自己的色板（暖灰石墨 + 铜橙），不走 Tailwind 默认冷色 */
+@theme {
+  --color-ink: #242220;
+  --color-ink2: #2a2724;
+  --color-ink3: #1c1a18;
+  --color-bg3: #38332e;
+  --color-line: #403933;
+  --color-line2: #574f47;
+  --color-paper: #f6f1e6;
+  --color-dim: #b6ad9f;
+  --color-dim2: #8a8175;
+  --color-accent: #c2763f;
+  --color-amber: #d9a441;
+  --color-red: #c1502e;
+}

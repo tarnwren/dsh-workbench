@@ -1,0 +1,35 @@
+# 依赖与构建产物
+node_modules/
+dist/
+dist-plugin/
+.pnpm-store/
+*.tsbuildinfo
+
+# 运行时数据（含日志、审计、会话、ssh 配置、token 等敏感信息）
+data/
+*.log
+*.bak
+*.bak-*
+tmp/
+.DS_Store
+
+# 本地环境变量
+.env
+.env.*
+
+# 编辑器
+.vscode/
+.idea/
+
+# AI 助手本地配置，不进仓库
+AGENTS.md
+CLAUDE.md
+.workbuddy/
+
+# 内部文档 / 原型稿（本地保留，不入库）
+docs/
+prototype/
+
+# 本地归档（旧 cat-station 拷贝，不入库）
+Archive/
+Archive 2/

@@ -1,0 +1,153 @@
+/* 右侧对话栏（RightRail）：标题条 + 对话流 + 贴底输入条。
+   只在 .wb3-rail 作用域内生效；栏宽/栏高由 WorkbenchLayout 的 flex 骨架给，这里不写死高度。 */
+
+/* ── 栏体 ── */
+.wb3-rail { min-width: 0; }
+
+/* ── 顶部标题条：29px 高、1px 发丝线分隔 ── */
+.wb3-rail-hd {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 29px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--ink2);
+}
+.wb3-rail-hd .title {
+  flex: none;
+  font-size: 12.5px;
+  letter-spacing: .04em;
+  color: var(--paper);
+}
+.wb3-rail-hd .state {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim2);
+}
+.wb3-rail-hd .state .dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  background: var(--dim2);
+}
+.wb3-rail-hd .state .dot.on { background: var(--accent); }
+.wb3-rail-hd .state .txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 对话主体：撑满标题条以下的全部高度 */
+.wb3-rail-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── 对话区（AskDock 的 .composer）：流在上、输入条贴底 ── */
+.wb3-rail .composer {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  border-top: 0;
+  background: var(--ink);
+}
+
+/* 唯一滚动容器：中间问答流自己滚（不重复套滚动层） */
+.wb3-rail .composer > .stream {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 10px 12px 6px;
+  gap: 8px;
+}
+
+/* @ant-design/x 的 Bubble.List 自带一个内层滚动箱：拆掉，交给上面的 .stream 滚 */
+.wb3-rail .stream .ant-bubble-list,
+.wb3-rail .stream .ant-bubble-list-scroll-box,
+.wb3-rail .stream .ant-bubble-list-scroll-content {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.wb3-rail .stream .ant-bubble-list-scroll-content { padding-inline: 0; }
+
+/* ── 消息气泡：不超栏宽、方角、1px 发丝线；长内容在气泡内横向滚动 ── */
+.wb3-rail .stream .ant-bubble {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding-block: 6px;
+}
+.wb3-rail .stream .ant-bubble-body {
+  min-width: 0;
+  max-width: 100%;
+}
+.wb3-rail .stream .ant-bubble-content {
+  max-width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.wb3-rail .stream .ant-bubble-content-filled {
+  background: var(--bg3);
+  border: 1px solid var(--line);
+}
+.wb3-rail .stream .ant-bubble-content-outlined {
+  background: transparent;
+  border: 1px solid var(--line2);
+}
+.wb3-rail .stream .md { max-width: 100%; min-width: 0; }
+.wb3-rail .stream .md-pre,
+.wb3-rail .stream .md-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+/* 表格按内容撑宽：窄栏里宁可横向滚，也不把每列挤成竖排单字 */
+.wb3-rail .stream .md-table { width: max-content; min-width: 100%; }
+.wb3-rail .stream .sqlpanel,
+.wb3-rail .stream .queryout { border-radius: 0; }
+
+/* ── 底部输入条：贴底、满栏宽、方角 ── */
+.wb3-rail .cbar {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 7px 12px 10px;
+}
+.wb3-rail .cbar .ant-sender {
+  width: 100%;
+  border-color: var(--line);
+  border-radius: 0;
+  background: var(--ink2);
+  box-shadow: none;
+}
+.wb3-rail .cbar .ant-sender:focus-within { border-color: var(--accent); }
+.wb3-rail .cbar .ant-sender textarea::placeholder { color: var(--dim2); opacity: 1; }
+/* 引用标签/@ 菜单内部样式归 atmenu.css（B1），这里只兜容器宽度，不碰行/选中态/chip 布局 */
+.wb3-rail .cbar .mentions { max-width: 100%; }
+.wb3-rail .cbar .ctxbar { min-width: 0; }
+
+/* @ 菜单：只兜容器层（宽度 / 限高 / 内部滚动 / 边距），行与选中态交给 atmenu.css */
+.wb3-rail .cbar > .atmenu {
+  min-width: 0;
+  max-height: 220px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  margin-bottom: 6px;
+  border-radius: 0;
+}

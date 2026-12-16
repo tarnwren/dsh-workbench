@@ -1,0 +1,166 @@
+/* @ 候选菜单（AtMenu）+ 引用标签（MentionChips）
+   注意：styles.css 里也写了 .atmenu / .mentions 的旧规则，而它由 main.tsx 在组件之后引入，
+   打包后排在组件 CSS 后面。为了不靠 !important、也不去改全局文件，这里用重复类名
+   （.atmenu.atmenu / .mentions.mentions）抬高优先级，覆盖旧样式。 */
+
+/* ── @ 候选菜单 ───────────────────────────────────────────── */
+.atmenu.atmenu {
+  background: #2a2724;
+  border: 1px solid var(--line);
+  border-radius: 0; /* 方角：跟输入条/终端一致，不做成圆角气泡 */
+}
+
+/* 抬头：标题 + 条数 */
+.atmenu.atmenu .hd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  letter-spacing: .02em;
+  color: var(--dim2);
+}
+.atmenu.atmenu .hd .ttl {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 行：类型徽标 + 名称（主）+ where（右，灰色小字），行高 27px */
+.atmenu.atmenu .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 27px;
+  padding: 0 10px 0 8px;
+  border-left: 2px solid transparent; /* 常驻透明，选中时变铜色，避免行宽跳动 */
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--dim);
+  cursor: pointer;
+  transition: background-color .08s ease, border-color .08s ease;
+}
+/* 悬停：半透明浅色底 */
+.atmenu.atmenu .row:hover {
+  background: rgba(255, 255, 255, .04);
+}
+/* 选中态：整行提亮 + 左侧 2px 铜色强调条 + 文字变亮，深色底上一眼能看见 */
+.atmenu.atmenu .row.on {
+  background: rgba(255, 255, 255, .07);
+  border-left-color: var(--accent);
+  color: var(--paper);
+}
+.atmenu.atmenu .row .kind {
+  flex: 0 0 42px;
+  padding: 1px 0;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .06);
+  color: var(--dim2);
+  font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+}
+.atmenu.atmenu .row .full {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.atmenu.atmenu .row.on .full {
+  color: #fff;
+}
+.atmenu.atmenu .row .where {
+  flex: 0 1 auto;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dim2);
+  font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+  font-size: 10.5px;
+}
+
+/* 底部键盘提示：粘在底边，长列表滚动时也一直看得见 */
+.atmenu.atmenu .ft {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 5px 10px;
+  border-top: 1px solid var(--line);
+  background: #2a2724;
+  color: var(--dim2);
+  font-size: 10.5px;
+}
+
+/* ── 输入框上方的引用标签（库 / schema / 表 / 节点 / 机器 同一套） ─────── */
+.mentions.mentions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.mentions.mentions .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #2a2724;
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1;
+  cursor: default;
+}
+.mentions.mentions .tag:hover {
+  background: #332f2a;
+  border-color: var(--line2);
+}
+/* 类型徽标：五类同一灰色系，只靠文字区分 */
+.mentions.mentions .tag .kind {
+  flex: none;
+  padding: 1px 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .06);
+  color: var(--dim2);
+  font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+  font-size: 10px;
+  line-height: 14px;
+}
+.mentions.mentions .tag .nm {
+  min-width: 0;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 关闭按钮：五类完全一样，hover 才提亮 */
+.mentions.mentions .tag .x {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--dim2);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.mentions.mentions .tag .x:hover {
+  background: rgba(255, 255, 255, .08);
+  color: var(--paper);
+}

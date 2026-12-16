@@ -155,7 +155,7 @@
 }
 .rv3-root .btn:disabled {opacity:.45;cursor:not-allowed
 }
-.rv3-root .spin {width:10px;height:10px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite
+.rv3-root .spin {width:10px;height:10px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;display:inline-block;vertical-align:-1px;flex:none
 }
 @keyframes sp {to{transform:rotate(360deg)}}
 .rv3-root .chips {display:flex;gap:6px;align-items:center;flex-wrap:wrap

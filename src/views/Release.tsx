@@ -556,9 +556,15 @@ export default function Release() {
                           : '点一下读取这个项目的线上版本（只读预检）';
                         return (<>
                           <button type="button" className={`ver${ov ? '' : ' rec'}`} title={title} disabled={busyThis} onClick={(e) => { e.stopPropagation(); void readOnlineNow(envKey, p.id); }}>
-                            {busyThis ? <span className="spin" style={{ color: 'var(--accent)' }} /> : (ov || lr?.version || '读线上')}
-                            {!ov && lr?.version && <small>记录</small>}
-                            {!busyThis && <span aria-hidden="true" style={{ marginLeft: 4, fontSize: 10, color: 'var(--dim2)' }}>⟳</span>}
+                            {busyThis ? (
+                              <span className="spin" style={{ color: 'var(--accent)' }} />
+                            ) : (
+                              <>
+                                {ov || lr?.version || '读线上'}
+                                {!ov && lr?.version && <small>记录</small>}
+                                <span aria-hidden="true" style={{ marginLeft: 4, fontSize: 10, color: 'var(--dim2)' }}>⟳</span>
+                              </>
+                            )}
                           </button>
                           {ov && lr?.version && ov !== lr.version && <span className="drift">⚠ 和发版记录（{lr.version}）不一致，可能有人手工改过</span>}
                         </>);

@@ -127,10 +127,26 @@ export default function Release() {
 
   const load = useCallback(async () => {
     try {
-      const [p, h] = await Promise.all([
+      const [p, h, o] = await Promise.all([
         fetch(api('/api/release/projects'), { cache: 'no-store' }).then((x) => x.json()),
         fetch(api('/api/release/history'), { cache: 'no-store' }).then((x) => x.json()),
+        fetch(api('/api/release/online'), { cache: 'no-store' }).then((x) => x.json()).catch(() => ({ ok: false })),
       ]);
+      if (o?.ok && o.items) {
+        const nOnline: typeof online = {};
+        const nAt: Record<string, number> = {};
+        for (const [key, v] of Object.entries(o.items as Record<string, any>)) {
+          const i = key.indexOf(':');
+          if (i < 0) continue;
+          const ek = key.slice(0, i); const pid = key.slice(i + 1);
+          if (!nOnline[ek]) nOnline[ek] = { readAt: v.readAt || 0, results: {} };
+          nOnline[ek].results[pid] = { ok: v.ok, version: v.version, image: v.image, error: v.error };
+          nAt[key] = v.readAt || 0;
+          if ((v.readAt || 0) > nOnline[ek].readAt) nOnline[ek].readAt = v.readAt || 0;
+        }
+        setOnline(nOnline);
+        setOnlineAt(nAt);
+      }
       if (p.ok) {
         setData(p);
         setEnvKey((prev) => (prev && (p.environments || {})[prev] ? prev : Object.keys(p.environments || {})[0] || ''));

@@ -504,7 +504,7 @@ export default function Release() {
               {readTxt}
               <button type="button" className="btn sm" onClick={() => void openGeneral()}>通用配置</button>
               <button type="button" className="btn sm" onClick={() => void openConfig(null)}>新增项目</button>
-              <button type="button" className="btn sm" onClick={() => void load()}>刷新</button>
+              <button type="button" className="btn sm" onClick={() => void load()}>刷新列表</button>
             </div>
           </div>
           <div className="chips">
@@ -556,8 +556,9 @@ export default function Release() {
                           : '点一下读取这个项目的线上版本（只读预检）';
                         return (<>
                           <button type="button" className={`ver${ov ? '' : ' rec'}`} title={title} disabled={busyThis} onClick={(e) => { e.stopPropagation(); void readOnlineNow(envKey, p.id); }}>
-                            {busyThis ? <span className="spin" style={{ color: 'var(--accent)' }} /> : (ov || lr?.version || '—')}
+                            {busyThis ? <span className="spin" style={{ color: 'var(--accent)' }} /> : (ov || lr?.version || '读线上')}
                             {!ov && lr?.version && <small>记录</small>}
+                            {!busyThis && <span aria-hidden="true" style={{ marginLeft: 4, fontSize: 10, color: 'var(--dim2)' }}>⟳</span>}
                           </button>
                           {ov && lr?.version && ov !== lr.version && <span className="drift">⚠ 和发版记录（{lr.version}）不一致，可能有人手工改过</span>}
                         </>);
@@ -792,7 +793,11 @@ export default function Release() {
         <div className="dt">
           <div className="dt-grid">
             <div>
-              <div className="sm">线上版本</div>
+              <div className="sm">线上版本
+                <button type="button" className="btn ghost sm" style={{ marginLeft: 6, height: 20, padding: '0 6px' }} disabled={reading === `${ek}:${p.id}`} onClick={() => void readOnlineNow(ek, p.id)}>
+                  {reading === `${ek}:${p.id}` ? '读取中…' : '刷新线上版本'}
+                </button>
+              </div>
               <div className="big">{onlineVerOf(p.id, ek) || lr?.version || '—'}</div>
               <div className="sm">{onlineVerOf(p.id, ek) ? `读取于 ${ago(onlineReadAt(ek, p.id))}` : '按发版记录（未读线上）'}{driftOf(p, slot, ek) && <><br /><span style={{ color: 'var(--amber)' }}>⚠ 发版记录是 {lr?.version}</span></>}</div>
             </div>

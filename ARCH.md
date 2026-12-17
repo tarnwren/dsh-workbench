@@ -41,6 +41,7 @@
 
 - 人工确认（发版页「确认部署」）→ 目标机基础预检（sudo -n / docker compose）→ compose 预检 → 备份（`.bak-<时间>`）→ **注释旧行 + 新增镜像行**（保留历史注释，`REWRITE_COMPOSE_PY`）→ `pull` → `up -d --no-deps` → 验证：HTTP 200、`version.json` 的「镜像版本」= 新镜像、首页 assets 指纹（后端 builder 用 healthUrl/url 状态 < 500；`skipVerify` 直接跳过）。
 - `oneShot`（一次性拷贝容器，up 后退出）：SWITCH 脚本改为 `docker wait` 等退出码 0；失败按注释法回退。
+- `extraServices`（env.extraServices: [{serviceName, oneShot?, url?}]）：同一镜像一次发多个服务（如 ldar-ui + app-ldar-ui）。预检每个服务 → 备份一次 → 逐个注释法改 → 一起 pull/up → 一次性容器 wait → 逐个 url 验证 → 失败 cp 备份回滚并 up 全部服务。
 - 失败/回退：`ROLLBACK_PY` 注释当前行、放开旧镜像的注释行，再 up（备份只留保险，不靠整文件覆盖）。
 
 ### 状态与日志

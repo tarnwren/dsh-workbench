@@ -67,12 +67,12 @@ bash scripts/preflight.sh   # 构建 / 文件 / 尺寸等自检，四项全过�
 ## 发版（阶段一/二）
 
 - **配置**：`environments.json` 存机器（node/asset/host），`config.json` 项目 envs 里 `"environment": "demo-web"` 引用；**环境 key 只在配置里由我管理，界面不显示/不改**（通用配置里只编辑 node/asset/host，新增环境自动生成 key；项目里的目标环境下拉显示「节点 / 资产」）； + 项目自己的 composeFile/serviceName/url/buildCommand；发版时拼接（env 里直写 node/asset/host 仍覆盖，兼容旧写法）。
-- **builder**（`project.builder`）：`vite`（默认前端）/ `dockerfile`（无构建的 Node 后端，直接 Dockerfile 构建）/ `maven-jib`（Java 8 容器 mvn clean package + Jib 推镜像；改 pom `<revision>` 目标版本，构建后还原）。
+- **builder**（`project.builder`）：`vite`（默认前端）/ `dockerfile`（无构建的 Node 后端，直接 Dockerfile 构建）/ `maven-jib`（Java 8 容器 mvn clean package + Jib 推镜像；改 pom `<revision>` 目标版本，构建后还原；版本号用点号 `baseVersion.YYYYMMDD.N`，如 `4.1.130.86-changji.20261217.1`）。
 - **buildCommand**：填 package.json 脚本名（`<pm> run <name>`）；不是脚本名则按原始命令用 `<pm> exec`/`npx` 执行（如 `vite build --mode up`）。
 - **tag 前缀**：`project.tagPrefix || env.serviceName || project.id`。
 - **oneShot**（env 级）：一次性拷贝容器（跑完即退出）；up 后等退出码 0 算成功，失败回退。
 - **extraServices**（env 级）：同一个镜像的额外服务（`[{ serviceName, oneShot?, url? }]`）——如 ldar 的 `ldar-ui` + `app-ldar-ui` 要同时换：预检每个服务 → 备份一次 → 逐个注释法改 compose → 一起 pull/up → 一次性容器等退出码 → 每个 URL 都验证 → 失败整组回退。
-- **可选项**：`checks.installMode`（skip/frozen/legacy）、`checks.typecheck`、`checks.lint`（有 scripts.lint 才跑）、`nodeVersion`（~/.nvm/versions/node 下找对应 bin 前置 PATH）、`buildMode`（默认 full=整仓上下文；dist=只拷 Dockerfile+dist 到临时上下文）、`dockerfilePath`、`versionFilePath`、`cleanupLocalImage`（单架构推完删本地镜像）、`pushGitTag`（推送成功后创建本地 git tag `<version>`，为真时推 origin，无权限只提示）、`skipVerify`（跳过线上 HTTP 验证）。
+- **可选项**：`checks.installMode`（skip/frozen/legacy）、`checks.typecheck`、`checks.lint`（有 scripts.lint 才跑）、`nodeVersion`（~/.nvm/versions/node 下找对应 bin 前置 PATH）、`buildMode`（默认 full=整仓上下文；dist=只拷 Dockerfile+dist 到临时上下文）、`dockerfilePath`、`versionFilePath`、`verifyViaSsh`（后端：验证时在目标机上 `curl healthUrl` 而不是本机 fetch，内网后端用）、`healthUrl`（后端健康检查地址，默认用 url）、`cleanupLocalImage`（单架构推完删本地镜像）、`pushGitTag`（推送成功后创建本地 git tag `<version>`，为真时推 origin，无权限只提示）、`skipVerify`（跳过线上 HTTP 验证）。
 - **页面（v3）**：左侧环境栏（演示/测试、正式/现场分组，带待确认/异常/有新提交标记 + 筛选）；主区状态表（项目 / 本地代码 branch ↑未提交 ●脏 / 线上版本 / 最近一次）和「矩阵总览」（项目 × 环境）两种视图，筛全部/有新提交/进行中/异常 + 搜索；底部可拖任务面板（任务 tab、详情 tab、全局发版记录 tab）——日志按阶段折叠、确认卡（旧→新、提交列表、compose 注释法 diff 预览、确认/放弃）、详情里「构建设置」的编辑进可编辑表单、回滚。配置编辑沿用「项目配置」（探测/扫描 Compose/保存删除）和「通用配置」（defaults + environments/新增项目）。
 - **样式**：v3 页面用 `src/release-v3.css`（排版依据设计稿，整体作用域 `.rv3-root`，用工作台色板变量）；`src/release.css` 只给 ReleaseConfig 的配置编辑器提供 Tailwind utilities + `@theme` 色板（不引 preflight）。
 - **线上版本**：`POST /api/release/online`（body `{environment, projectId}`）只读 preflight——**点状态表里哪一行的版本号，就只刷新那一个项目**；返回 readAt；与发版记录不一致标黄。不带 projectId 时读整个环境（兼容旧调用）。读数存 `data/release/online.json`，`GET /api/release/online` 取回——刷新页面/切走再回来还在。

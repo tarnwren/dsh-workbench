@@ -71,6 +71,7 @@ bash scripts/preflight.sh   # 构建 / 文件 / 尺寸等自检，四项全过�
 - **angular85dp**（`project.builder`）：85dp 前端专用——Node 14 + `NG_CLI_ANALYTICS=false`；安装时把 package-lock.json 的 taobao 死链临时重写成 npmmirror 再还原；version.json 写 85dp 的 `CLIENT_VERSION / PROCESS_VERSION / TOOLS_VERSION / GIT_LAST_COMMIT / GIT_COMMIT_TIME` 字段。
 - **angular85dp-middle**（`project.builder`）：85dp 中间层 `server/`——Node14 编译（build_server_dist.sh）→ 写 `dist/version.json` → build_and_push_middle.sh（容器内装 production 依赖、保留原版 koa-body-parsers）；部署验证走健康检查 url；推完查 node/pm2 版本、/app/version.json、BaseRequest HMAC 签名与模块加载。
 - **四校验**（阶段一）：构建前 `package.json` 声明的直接依赖 vs `node_modules` 实际版本（精确 pin / ^ / ~ 不一致就停，先重装再发）；推完镜像后校验 架构（buildx imagetools）→ 镜像内 `nginx -v` → 镜像内 version.json 的「镜像版本」== imageRef → bundle 里关键依赖版本（vue / vue-router / ant-design-vue / echarts / @angular/core / react — 查不到只提示）。前 3 项不过阶段一即失败（`[verify-image]` 日志）；非 vite builder 只查架构。
+- **双架构**：`defaults.platform` = `linux/amd64,linux/arm64`（环境级 `env.platform` 可覆盖）。buildx 的 docker driver 不支持多平台，需要 docker-container builder：`docker buildx create --name webBuilder --driver docker-container --use`（本机已建并设为当前）。
 - **buildCommand**：填 package.json 脚本名（`<pm> run <name>`）；不是脚本名则按原始命令用 `<pm> exec`/`npx` 执行（如 `vite build --mode up`）。
 - **tag 前缀**：`project.tagPrefix || env.serviceName || project.id`。
 - **oneShot**（env 级）：一次性拷贝容器（跑完即退出）；up 后等退出码 0 算成功，失败回退。

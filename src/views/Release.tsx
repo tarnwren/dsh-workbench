@@ -26,11 +26,20 @@ type ProjectsResp = { ok: boolean; defaults?: any; environments?: Record<string,
 type Task = {
   id: string; projectId: string; env: string; status: string; version: string; imageRef: string;
   error?: string; startedAt?: number; preflight?: any; lines: string[]; next: number;
+  stageTimes?: Record<string, number> | null; endedAt?: number;
 };
 type Tab = { id: string; kind: 'task' | 'detail' | 'records'; projectId?: string; env?: string };
 
 const isLive = (t?: Task | null) => Boolean(t && (t.status === 'running' || t.status === 'deploying'));
 const TERMINAL = ['deployed', 'failed', 'rolled_back', 'abandoned'];
+
+/** 毫秒 → 人看的小段：45s / 2分10秒 */
+function shortDur(ms: number) {
+  if (!ms || ms < 0) return '';
+  const s = Math.round(ms / 1000);
+  if (s < 60) return `${s}s`;
+  return `${Math.floor(s / 60)}分${s % 60}秒`;
+}
 
 function ago(at?: string | number) {
   if (!at) return '';
@@ -710,6 +719,16 @@ export default function Release() {
       return 0;
     })();
     const curStage = t.status === 'awaiting_deploy' ? 4 : (t.status === 'failed' ? lastSeen : Math.max(lastSeen, 0));
+    // 每步耗时：从该阶段首次出现的时间到下一个阶段的时间；没有下一步 / 没有时间戳就不显示
+    const stimes = t.stageTimes || {};
+    const durOf = (k: string) => {
+      const order = STAGES.map((x) => x.k);
+      const i = order.indexOf(k);
+      if (i < 0 || !stimes[k]) return '';
+      for (let j = i + 1; j < order.length; j += 1) if (stimes[order[j]]) return shortDur(stimes[order[j]] - stimes[k]);
+      if (t.endedAt) return shortDur(t.endedAt - stimes[k]);
+      return '';
+    };
     return (
       <>
         <div className="tk-hd">
@@ -726,7 +745,7 @@ export default function Release() {
             else if (i === curStage) c = t.status === 'awaiting_deploy' ? 'wait' : t.status === 'failed' ? 'fail' : t.status === 'deployed' ? 'done' : 'cur';
             return (
               <div key={s.k} className={`stp ${c}${s.gate ? ' gate' : ''}`}>
-                <div className="bar2" /><div className="lb">{s.t}</div>
+                <div className="bar2" /><div className="lb">{s.t}{durOf(s.k) && <span style={{ opacity: 0.55, marginLeft: 4, fontSize: 10 }}>{durOf(s.k)}</span>}</div>
               </div>
             );
           })}

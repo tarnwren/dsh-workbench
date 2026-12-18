@@ -1,5 +1,6 @@
 // 发版页的两个编辑器组件（项目配置表单 + 通用配置）；从 Release.tsx 拆出来，v3 页面按需挂载。
 import { useState } from 'react';
+import { api } from '../api';
 
 const R_INPUT = 'h-8 w-full rounded border border-line2 bg-ink px-2 text-[12px] text-paper outline-none focus:border-accent';
 const R_LABEL = 'block text-[11px] text-dim2 mb-1';
@@ -107,6 +108,25 @@ export function ProjectEditor(props: {
   const setEnv = (patch: any) => setEdit({ ...edit, envs: { ...(edit.envs || {}), [editEnv]: { ...env, ...patch } } });
   const [newEnvName, setNewEnvName] = useState('');
   const [delArmed, setDelArmed] = useState(false);
+  const [pickingDir, setPickingDir] = useState(false);
+  const [diagnosing, setDiagnosing] = useState(false);
+  const [diagnostics, setDiagnostics] = useState<any[] | null>(null);
+  const [diagErr, setDiagErr] = useState('');
+  const pickDirectory = async () => {
+    setPickingDir(true);
+    try {
+      const r = await fetch(api('/api/release/pick-directory'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ defaultPath: edit.path || '' }) }).then((x) => x.json());
+      if (r?.path) setTop({ path: r.path });
+    } catch (e: any) { setDiagErr(String(e?.message || e)); } finally { setPickingDir(false); }
+  };
+  const runDiagnose = async () => {
+    if (isNew) return;
+    setDiagnosing(true); setDiagErr(''); setDiagnostics(null);
+    try {
+      const r = await fetch(api('/api/release/diagnostics'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ projectId: edit.id, env: editEnv }) }).then((x) => x.json());
+      if (r?.items) setDiagnostics(r.items); else setDiagErr(String(r?.reason || '诊断没有返回结果'));
+    } catch (e: any) { setDiagErr(String(e?.message || e)); } finally { setDiagnosing(false); }
+  };
   const addEnv = () => {
     const name = newEnvName.trim();
     if (!name) return;
@@ -141,6 +161,7 @@ export function ProjectEditor(props: {
             <label><span className={R_LABEL}>本地仓库目录</span>
               <div className="flex gap-2">
                 <input className={R_INPUT} value={edit.path || ''} onChange={(e) => setTop({ path: e.target.value })} placeholder="/path/to/xxx-ui" />
+                <button type="button" className={R_BTN} disabled={pickingDir} onClick={() => void pickDirectory()}>{pickingDir ? '选目录…' : '选择目录'}</button>
                 <button type="button" className={R_BTN} onClick={onProbe}>探测</button>
               </div>
             </label>
@@ -192,6 +213,22 @@ export function ProjectEditor(props: {
             <Check label="单架构推送后清理本地镜像" checked={Boolean(edit.cleanupLocalImage)} onChange={(v) => setTop({ cleanupLocalImage: v })} />
             <Check label="推送 Git Tag 到远端（需管理员权限）" checked={Boolean(edit.pushGitTag)} onChange={(v) => setTop({ pushGitTag: v })} />
           </div>
+        </div>
+
+        <div className={R_BOX}>
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <span className="text-[12px] font-medium text-paper">连接诊断</span>
+            <span className="text-[10px] text-dim2">本地 Docker / Harbor / 目标服务器 / Compose 预检（当前环境 {editEnv}）</span>
+            <button type="button" className={R_BTN} disabled={diagnosing || isNew} onClick={() => void runDiagnose()}>{diagnosing ? '诊断中…' : '运行诊断'}</button>
+          </div>
+          {diagErr && <div className="text-[11px] text-red">{diagErr}</div>}
+          {diagnostics && diagnostics.map((it: any) => (
+            <div key={it.key} className="flex gap-2 py-1 text-[11px]">
+              <span style={{ color: it.status === 'ok' ? 'var(--accent)' : it.status === 'error' ? 'var(--red)' : 'var(--dim)' }}>{it.status === 'ok' ? '✓' : it.status === 'error' ? '✕' : '…'}</span>
+              <span className="w-44 shrink-0 text-paper">{it.label}</span>
+              <span className="text-dim break-all">{it.message}</span>
+            </div>
+          ))}
         </div>
 
         <div className={R_BOX}>

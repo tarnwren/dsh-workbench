@@ -81,6 +81,7 @@ bash scripts/preflight.sh   # 构建 / 文件 / 尺寸等自检，四项全过�
 - **线上版本**：`POST /api/release/online`（body `{environment, projectId}`）只读 preflight——**点状态表里哪一行的版本号，就只刷新那一个项目**；返回 readAt；与发版记录不一致标黄。不带 projectId 时读整个环境（兼容旧调用）。读数存 `data/release/online.json`，`GET /api/release/online` 取回——刷新页面/切走再回来还在。
 - **多任务**：前端按 task id 存 map，`/api/release/active` 返回的全部同时跟踪；「发版」页签角标 = 待确认任务数；确认卡可「放弃」（`POST /api/release/:id/abandon` → abandoned）。
 - **接口**：`GET /api/release/projects`、`GET /api/release/active`、`GET /api/release/history`、`GET /api/release/:id`、`GET /api/release/:id/log?from=N`、`GET /api/release/:id/stream`、`GET /api/release/:id/status`、`POST /api/release/start`、`POST /api/release/:id/confirm`、`POST /api/release/:id/rollback`、`POST /api/release/:id/abandon`、`POST /api/release/online`、`GET /api/release/config`、`PUT /api/release/projects/:id`、`DELETE /api/release/projects/:id`、`PUT /api/release/settings`、`POST /api/release/inspect`、`POST /api/release/scan-service`。
+- **按 commit 构建**：`POST /api/release/start` 的 body 可带 `commit`（短 sha / 完整 sha）；阶段一在临时 git worktree 里检出该 commit 构建（node_modules 软链原目录），完了删掉，不动当前分支和工作区。
 - **状态恢复**：`history.jsonl` 的 awaiting_deploy 事件带 `oldImage` 与预检快照；`/api/release/active` 从 history 折叠恢复；`confirmDeploy` 内存无任务时按 id 从 history 恢复（可继续确认）。
 - **阶段一**：`lib/release/pipeline.js`
   - 检查：目录、git 分支/工作区改动、buildCommand 在 package.json 里、Docker 可用、Harbor 凭据、基础镜像；不通过就停。

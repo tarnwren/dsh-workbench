@@ -176,6 +176,8 @@ export function ProjectEditor(props: {
                 <option value="vite">vite（前端）</option>
                 <option value="dockerfile">dockerfile（无构建的 Node 后端）</option>
                 <option value="maven-jib">maven-jib（Java 8 Maven + Jib）</option>
+                <option value="angular85dp">angular85dp（85dp 前端）</option>
+                <option value="angular85dp-middle">angular85dp-middle（85dp 中间层 server）</option>
               </select>
             </label>
             {(edit.builder === 'maven-jib') && (
